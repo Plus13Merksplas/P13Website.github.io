@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Plus 13 Handtekening Generator</title>
+<style>
+  :root {
+    --brand: #00c0ff;
+    --brand-dark: #0093c4;
+    --brand-tint: #e5f8ff;
+    --ink: #1c1f26;
+    --muted: #6b7280;
+    --line: #dde2ee;
+    --bg: #f6f7fb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    padding: 32px 20px 60px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 4px;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 28px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 24px;
+    margin-bottom: 22px;
+  }
+  .card h2 {
+    font-size: 15px;
+    margin: 0 0 16px;
+    color: var(--brand-dark);
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .field { margin-bottom: 16px; }
+  .row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .row .field { flex: 1; min-width: 180px; }
+  input[type="text"], input[type="tel"], input[type="number"] {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--ink);
+    background: #fff;
+  }
+  input[type="text"]:focus, input[type="tel"]:focus, input[type="number"]:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-tint);
+  }
+  .names-list { display: flex; flex-direction: column; gap: 10px; }
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .name-row input[type="text"] { flex: 1.4; }
+  .name-row input[type="tel"] { flex: 1; min-width: 130px; }
+  .name-row span {
+    font-size: 12px;
+    color: var(--muted);
+    width: 20px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .checkbox-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--brand);
+  }
+  .checkbox-row label { margin: 0; font-weight: 500; }
+  button {
+    appearance: none;
+    border: none;
+    background: var(--brand);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 11px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--brand-dark); }
+  .hint {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+  .hint b { color: var(--ink); }
+  .preview-box {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px;
+  }
+  textarea {
+    width: 100%;
+    height: 170px;
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--ink);
+    background: #fbfbfd;
+    resize: vertical;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Handtekening genereren</h1>
+  <p class="sub">Vul de functie en de bijhorende naam of namen in. Iedereen met dezelfde functie krijgt automatisch dezelfde handtekening.</p>
+
+  <div class="card">
+    <h2>Gegevens</h2>
+
+    <div class="row">
+      <div class="field">
+        <label for="functionInput">Functie</label>
+        <input id="functionInput" type="text" placeholder="Bijv. Coördinator">
+      </div>
+      <div class="field" style="max-width:160px">
+        <label for="countInput">Aantal personen</label>
+        <input id="countInput" type="number" min="1" max="12" value="1">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="checkbox-row">
+        <input id="phoneToggle" type="checkbox">
+        <label for="phoneToggle">Telefoonnummer per persoon toevoegen</label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Naam of namen</label>
+      <div class="names-list" id="namesList"></div>
+    </div>
+
+    <button id="replacePageBtn" type="button">Ga naar kopieerpagina</button>
+    <p class="hint">Er opent een nieuw tabblad. Druk daar op <b>Ctrl + A</b> (Mac: <b>Cmd + A</b>) om de handtekening te selecteren, kopieer en plak ze in Gmail als handtekening.</p>
+  </div>
+
+  <div class="card preview-box">
+    <h2>Voorbeeld</h2>
+    <table width="550" cellspacing="0" cellpadding="0" border="0">
+      <tbody>
+        <tr>
+          <td width="225" style="vertical-align:top">
+            <a href="https://www.plus13Merksplas.be"><img width="100%" style="margin:0px;display:block" src="https://www.plus13merksplas.be/img/blauwLogo.png"></a>
+          </td>
+          <td style="border-left:solid #00c0ff 2px" width="20"></td>
+          <td style="vertical-align:top;text-align:left;color:#000000;font-size:12px;font-family:helvetica, arial">
+            <span id="functionTitle" style="display:block;color:#00c0ff;font-size:16px;font-weight:bold;font-family:helvetica, arial;margin-bottom:2px">Functie</span>
+            <span id="namesBlock" style="display:block;color:#000000;font-size:13.5px;font-family:helvetica, arial;line-height:1.4">Naam</span>
+            <br>
+            <b>
+              <span style="margin-right:10px;color:#00c0ff;font-size:15px;font-family:helvetica, arial">
+                Plus 13 Merksplas
+              </span>
+            </b>
+            <br>
+            <a href="https://maps.app.goo.gl/ek8D7NFK3FWvnAGy5" style="color:#000000;font-weight:500;text-decoration:none">
+              <img src="https://www.plus13merksplas.be/img/icon-locatie.png" width="12" height="12" style="vertical-align:middle;border:0;margin-right:4px" alt="">
+              Schuttershofstraat 29, 2330 Merksplas
+            </a>
+            <br>
+            <span style="font:12px helvetica, arial">
+              <a href="https://www.plus13merksplas.be" style="color:#00c0ff;font-size:12px;font-weight:600;font-family:helvetica, arial">
+                <img src="https://www.plus13merksplas.be/img/icon-website.png" width="12" height="12" style="vertical-align:middle;border:0;margin-right:4px" alt="">
+                www.plus13merksplas.be
+              </a>
+            </span>
+            <table cellpadding="0" border="0">
+              <tbody>
+                <tr>
+                  <td style="padding-top:5px;padding-right:5px">
+                    <a href="https://www.facebook.com/plus13merksplas" style="display:inline-block">
+                      <img src="https://www.plus13merksplas.be/img/icon-facebook.png" width="25" height="25" style="vertical-align:middle;border:none" alt="">
+                    </a>
+                  </td>
+                  <td style="padding-top:5px;padding-right:5px">
+                    <a href="https://www.instagram.com/plus13merksplas/" style="display:inline-block">
+                      <img src="https://www.plus13merksplas.be/img/icon-instagram.png" width="25" height="25" style="vertical-align:middle;border:none" alt="">
+                    </a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Ruwe HTML-code</h2>
+    <textarea id="htmlCode" readonly></textarea>
+  </div>
+
+</div>
+
+<script>
+  const functionInput = document.getElementById('functionInput');
+  const countInput = document.getElementById('countInput');
+  const namesList = document.getElementById('namesList');
+  const phoneToggle = document.getElementById('phoneToggle');
+
+  const functionTitle = document.getElementById('functionTitle');
+  const namesBlock = document.getElementById('namesBlock');
+  const htmlCode = document.getElementById('htmlCode');
+
+  const PHONE_ICON = '<img src="https://www.plus13merksplas.be/img/icon-telefoon.png" width="12" height="12" style="vertical-align:middle;border:0;margin-right:4px" alt="">';
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function buildNameInputs(count) {
+    const showPhone = phoneToggle.checked;
+    const rows = Array.from(namesList.querySelectorAll('.name-row'));
+    const current = rows.map(r => ({
+      name: r.querySelector('[data-name-input]')?.value || '',
+      phone: r.querySelector('[data-phone-input]')?.value || ''
+    }));
+    namesList.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const row = document.createElement('div');
+      row.className = 'name-row';
+      row.innerHTML = `<span>${i + 1}.</span><input type="text" placeholder="Naam ${i + 1}" data-name-input>` +
+        (showPhone ? `<input type="tel" placeholder="Telefoon ${i + 1}" data-phone-input>` : '');
+      const nameEl = row.querySelector('[data-name-input]');
+      nameEl.value = current[i]?.name || '';
+      nameEl.addEventListener('input', render);
+      if (showPhone) {
+        const phoneEl = row.querySelector('[data-phone-input]');
+        phoneEl.value = current[i]?.phone || '';
+        phoneEl.addEventListener('input', render);
+      }
+      namesList.appendChild(row);
+    }
+  }
+
+  function getCount() {
+    let n = parseInt(countInput.value, 10);
+    if (isNaN(n) || n < 1) n = 1;
+    if (n > 12) n = 12;
+    return n;
+  }
+
+  countInput.addEventListener('input', () => {
+    buildNameInputs(getCount());
+    render();
+  });
+
+  function render() {
+    // Function title
+    functionTitle.textContent = functionInput.value.trim() || 'Functie';
+
+    // People (name + optional phone)
+    const showPhone = phoneToggle.checked;
+    let people = Array.from(namesList.querySelectorAll('.name-row')).map(r => ({
+      name: r.querySelector('[data-name-input]').value.trim(),
+      phone: showPhone ? (r.querySelector('[data-phone-input]')?.value.trim() || '') : ''
+    })).filter(p => p.name.length > 0);
+    if (people.length === 0) people = [{ name: 'Naam', phone: '' }];
+
+    namesBlock.innerHTML = people.map((p, idx) => {
+      const isLast = idx === people.length - 1;
+      const nameMargin = showPhone ? '2px' : (isLast ? '0' : '6px');
+      let html = `<span style="display:block;font-weight:500;margin-bottom:${nameMargin}">${escapeHtml(p.name)}</span>`;
+      if (showPhone) {
+        const phoneVal = p.phone || '+32 000 00 00 00';
+        const telHref = 'tel:' + (p.phone || '+3200000000');
+        html += `<span style="display:block;margin-bottom:${isLast ? '0' : '6px'}"><a href="${telHref}" style="color:#000000;font-weight:500;text-decoration:none">${PHONE_ICON}${escapeHtml(phoneVal)}</a></span>`;
+      }
+      return html;
+    }).join('');
+
+    updateHtmlBox();
+  }
+
+  function updateHtmlBox() {
+    const table = document.querySelectorAll('.preview-box table')[0];
+    htmlCode.value = table.outerHTML;
+  }
+
+  phoneToggle.addEventListener('change', () => {
+    buildNameInputs(getCount());
+    render();
+  });
+
+  functionInput.addEventListener('input', render);
+
+  document.getElementById('replacePageBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    const table = document.querySelectorAll('.preview-box table')[0];
+    const newWindow = window.open();
+    newWindow.document.write(table.outerHTML);
+    newWindow.document.close();
+  });
+
+  // init
+  buildNameInputs(getCount());
+  render();
+</script>
+</body>
+</html>
