@@ -1,21 +1,31 @@
 /* Plus13 Paspoortbureau — gedeelde code voor index.html (begeleiding) en admin.html */
 'use strict';
 const PP = (() => {
-  // ▼ Plak hier de URL van je Apps Script web-app (eindigt op /exec). Leeg laten = demo-modus.
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxCW8Op466dkEKlh6qR_qkH_niqqogphLMVFVYBRpetPp-f-eOK6oYBf79QY3RWeKAi/exec';
-  // ▲
+  // De URL van de Apps Script web-app staat in config.js (leeg = demo-modus).
+  const API_URL = String(window.PASPOORT_API_URL || '').trim();
 
   const PT = 0.3528;           // 1 punt in mm
   const DPI = 300;             // drukresolutie
   const PHOTO_MAX = 1200;      // langste zijde van de bewaarde foto (px)
   const THUMB_MAX = 240;       // langste zijde van het voorbeeldje (px)
   const LINES = { achternaam: 'Achternaam', voornaam: 'Voornaam', groep: 'Groep', nummer: 'Nummer' };
+  const WIND = ['ZOO', 'NWW'];                // geldige windrichtingen
+  const GROUPS = ['Groep 1', 'Groep 2', 'Groep 3', 'Groep 4', 'Groep 5', 'Groep 6', 'BGL'];  // geldige groepen, in deze volgorde
+  /* 'groep 3', 'Groep3', 'GROEP 3', '3' → 'Groep 3'; 'bgl' → 'BGL'; al de rest → '' */
+  function normGroup(v) {
+    const s = String(v || '').trim(), m = /^(?:groep\s*)?([1-6])$/i.exec(s);
+    if (m) return 'Groep ' + m[1];
+    return /^bgl$/i.test(s) ? 'BGL' : '';
+  }
+  const BG_SLOTS = [['zoo', 'ZOO'], ['nww', 'NWW'], ['', 'Zonder windrichting (reserve)']];
   const FONTS = ['Courier Prime', 'Special Elite', 'Archivo Narrow', 'Oswald', 'Inter'];
   const DEF = {
     w: 95, h: 66,
     photo: { x: 5, y: 15, w: 24, h: 31 },
     lockRatio: true,
     font: 'Courier Prime', color: '#1a1a1a', upper: true, nrPrefix: 'P13-', groepsvolgorde: '',
+    fields: [],   // eigen velden: { name, type: 'lid' | 'vast', text, on, x, y, size, bold }
+    decos: [],    // eigen afbeeldingen: { name, label, v, x, y, w, h, rot, opacity, layer: 'onder' | 'boven', on }
     lines: {
       achternaam: { on: true, x: 34, y: 22, size: 10, bold: true },
       voornaam: { on: true, x: 34, y: 31, size: 10, bold: true },
@@ -40,6 +50,7 @@ const PP = (() => {
       if (!(k in d)) continue;
       if (k === 'lines') for (const l in c.lines) c.lines[l] = { ...c.lines[l], ...((d.lines || {})[l] || {}) };
       else if (k === 'photo') c.photo = { ...c.photo, ...d.photo };
+      else if (k === 'fields' || k === 'decos') c[k] = Array.isArray(d[k]) ? d[k].filter(x => x && x.name) : [];
       else c[k] = d[k];
     }
     return c;
@@ -47,7 +58,8 @@ const PP = (() => {
 
   /* volgorde: groepsvolgorde uit de instellingen, dan alfabetisch op groep, voornaam, achternaam */
   function sortMembers(list, cfg) {
-    const order = String(cfg.groepsvolgorde || '').split(/[,;\n]/).map(s => s.trim().toLowerCase()).filter(Boolean);
+    let order = String(cfg.groepsvolgorde || '').split(/[,;\n]/).map(s => s.trim().toLowerCase()).filter(Boolean);
+    if (!order.length) order = GROUPS.map(g => g.toLowerCase());
     const gi = g => { const i = order.indexOf(String(g || '').toLowerCase()); return i < 0 ? 999 : i; };
     return [...list].sort((a, b) => gi(a.groep) - gi(b.groep) || coll.compare(a.groep || '', b.groep || '') ||
       coll.compare(a.voornaam || '', b.voornaam || '') || coll.compare(a.achternaam || '', b.achternaam || ''));
@@ -95,30 +107,33 @@ const PP = (() => {
   const DEMO = 'pp-demo-v1', demoPhotos = new Map();
   function demoState() {
     try { const s = JSON.parse(localStorage.getItem(DEMO)); if (s) return s; } catch { }
-    const names = [['Rakkers', 'Lotte', 'Peeters'], ['Rakkers', 'Wout', 'Janssens'], ['Rakkers', 'Fien', 'Maes'], ['Toppers', 'Jules', 'Wouters'], ['Toppers', 'Nora', 'Claes'], ['Toppers', 'Mats', 'Goossens']];
-    return { config: null, bg: null, members: names.map(([g, v, a]) => blank(v, a, g)) };
+    const names = [['Groep 1', 'Lotte', 'Peeters'], ['Groep 1', 'Wout', 'Janssens'], ['Groep 2', 'Fien', 'Maes'], ['Groep 2', 'Jules', 'Wouters'], ['Groep 3', 'Nora', 'Claes'], ['BGL', 'Mats', 'Goossens']];
+    return { config: null, bgs: {}, members: names.map(([g, v, a], i) => ({ ...blank(v, a, g), windrichting: WIND[i % 2] })) };
   }
-  const blank = (voornaam, achternaam, groep) => ({ key: makeKey(voornaam, achternaam), voornaam, achternaam, groep, cx: 0.5, cy: 0.4, zoom: 1, klaar: false, heeftFoto: false, thumb: '', bijgewerkt: '' });
+  const blank = (voornaam, achternaam, groep, extra) => ({ key: makeKey(voornaam, achternaam), voornaam, achternaam, groep, cx: 0.5, cy: 0.4, zoom: 1, klaar: false, heeftFoto: false, thumb: '', bijgewerkt: '', extra: extra || {} });
   function demoSave(s) { try { localStorage.setItem(DEMO, JSON.stringify(s)); } catch { } }
   async function demo(action, r) {
     await new Promise(res => setTimeout(res, 120));
     const s = demoState(), find = k => s.members.find(m => m.key === k);
     switch (action) {
-      case 'list': return { ok: true, role: 'admin', config: s.config, bgVersion: s.bg ? 'demo' : '', members: s.members };
+      case 'list': { const b = s.bgs || {}; return { ok: true, role: 'admin', config: s.config, bgVersions: { '': b[''] ? b['']._v : '', zoo: b.zoo ? b.zoo._v : '', nww: b.nww ? b.nww._v : '' }, members: s.members }; }
       case 'photo': return { ok: true, data: demoPhotos.get(r.key) || (find(r.key) || {}).thumb || null };
-      case 'bg': return { ok: true, data: s.bg };
+      case 'bg': { const b = (s.bgs || {})[r.variant || '']; return { ok: true, data: b ? b.data : null }; }
+      case 'asset': return { ok: true, data: (s.assets || {})[r.name] || null };
+      case 'setAsset': s.assets = s.assets || {}; if (r.data) s.assets[r.name] = r.data; else delete s.assets[r.name]; demoSave(s); return { ok: true };
       case 'save': {
         const m = find(r.key); if (!m) throw new Error('Lid niet gevonden.');
         if (r.photo) { demoPhotos.set(m.key, r.photo); m.heeftFoto = true; m.thumb = r.thumb || ''; }
         for (const k of ['cx', 'cy', 'zoom']) if (typeof r[k] === 'number') m[k] = r[k];
         if (typeof r.klaar === 'boolean') m.klaar = r.klaar;
+        if (r.extra) m.extra = { ...(m.extra || {}), ...r.extra };
         m.bijgewerkt = new Date().toISOString(); demoSave(s); return { ok: true, member: m };
       }
       case 'setConfig': s.config = r.config; demoSave(s); return { ok: true };
-      case 'setBg': s.bg = r.data || null; demoSave(s); return { ok: true, bgVersion: r.data ? String(Date.now()) : '' };
+      case 'setBg': { s.bgs = s.bgs || {}; const v = r.data ? String(Date.now()) : ''; if (r.data) s.bgs[r.variant || ''] = { data: r.data, _v: v }; else delete s.bgs[r.variant || '']; demoSave(s); return { ok: true, bgVersion: v }; }
       case 'addMembers': {
         let added = 0, skipped = 0;
-        for (const x of r.rows || []) { const k = makeKey(x.voornaam, x.achternaam); if (!x.voornaam || find(k)) { skipped++; continue; } s.members.push(blank(x.voornaam, x.achternaam, x.groep || '')); added++; }
+        for (const x of r.rows || []) { const k = makeKey(x.voornaam, x.achternaam); if (!x.voornaam || find(k)) { skipped++; continue; } s.members.push({ ...blank(x.voornaam, x.achternaam, x.groep || '', x.extra), windrichting: x.windrichting || '' }); added++; }
         demoSave(s); return { ok: true, added, skipped };
       }
       case 'updateMember': {
@@ -126,7 +141,10 @@ const PP = (() => {
         const nk = makeKey(r.voornaam, r.achternaam);
         if (nk !== m.key && find(nk)) throw new Error('Er bestaat al een lid met die naam.');
         if (demoPhotos.has(m.key)) { demoPhotos.set(nk, demoPhotos.get(m.key)); demoPhotos.delete(m.key); }
-        Object.assign(m, { key: nk, voornaam: r.voornaam, achternaam: r.achternaam, groep: r.groep }); demoSave(s); return { ok: true, member: m };
+        Object.assign(m, { key: nk, voornaam: r.voornaam, achternaam: r.achternaam, groep: r.groep });
+        if (r.windrichting !== undefined) m.windrichting = r.windrichting;
+        if (r.extra) m.extra = { ...(m.extra || {}), ...r.extra };
+        demoSave(s); return { ok: true, member: m };
       }
       case 'deleteMember': s.members = s.members.filter(m => m.key !== r.key); demoPhotos.delete(r.key); demoSave(s); return { ok: true };
     }
@@ -139,6 +157,34 @@ const PP = (() => {
     if (!src) return Promise.resolve(null);
     if (!imgCache.has(src)) imgCache.set(src, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }));
     return imgCache.get(src);
+  }
+  /* achtergronden per windrichting → { zoo, nww, '' } (Image of null) */
+  const bgVersions = r => r.bgVersions || { '': r.bgVersion || '' };
+  const bgCache = new Map();
+  async function loadBgs(vers) {
+    const out = {};
+    await Promise.all(BG_SLOTS.map(async ([k]) => {
+      const v = (vers || {})[k]; if (!v) { out[k] = null; return; }
+      const ck = k + '|' + v;
+      if (!bgCache.has(ck)) bgCache.set(ck, api('bg', { variant: k }).then(r => loadImg(r.data)).catch(() => null));
+      out[k] = await bgCache.get(ck);
+    }));
+    return out;
+  }
+  const normWind = v => { const w = String(v || '').trim().toUpperCase(); return WIND.includes(w) ? w : ''; };
+  /* het lid zijn achtergrond: die van zijn windrichting, anders de reserve */
+  const bgFor = (bgs, m) => (bgs && (bgs[String((m && m.windrichting) || '').toLowerCase()] || bgs[''])) || null;
+
+  /* eigen afbeeldingen van het ontwerp → Map(naam → Image) */
+  const decoCache = new Map();
+  async function loadDecos(cfg) {
+    const out = new Map();
+    await Promise.all(cfg.decos.map(async d => {
+      const ck = d.name + '|' + d.v;
+      if (!decoCache.has(ck)) decoCache.set(ck, api('asset', { name: d.name }).then(r => loadImg(r.data)).catch(() => null));
+      out.set(d.name, await decoCache.get(ck));
+    }));
+    return out;
   }
   function scaleTo(img, max, type, q) {
     const iw = img.naturalWidth, ih = img.naturalHeight, r = Math.min(1, max / Math.max(iw, ih));
@@ -194,16 +240,40 @@ const PP = (() => {
     c.fillStyle = '#d6a943'; c.font = `700 ${4.2 * s}px Oswald,sans-serif`; c.textBaseline = 'middle';
     c.fillText('PASPOORT · PASSPORT', 5 * s, 5.2 * s);
     c.fillStyle = 'rgba(0,0,0,.45)'; c.font = `400 ${2.2 * s}px Inter,sans-serif`; c.textBaseline = 'alphabetic';
-    for (const k in LINES) { const l = cfg.lines[k]; if (l && l.on) c.fillText(LINES[k].toUpperCase(), l.x * s, (l.y - l.size * PT - 1.2) * s); }
+    for (const t of textItems(cfg, {}, 1)) if (t.label) c.fillText(t.label.toUpperCase(), t.l.x * s, (t.l.y - t.l.size * PT - 1.2) * s);
+  }
+
+  /* alle tekstvelden: de vier vaste + eigen velden. key: 'achternaam' … of 'f:<naam>' */
+  function textItems(cfg, m, nr) {
+    const vals = { achternaam: m.achternaam, voornaam: m.voornaam, groep: m.groep, nummer: cfg.nrPrefix + String(nr).padStart(3, '0') };
+    const out = [];
+    for (const k of Object.keys(LINES)) { const l = cfg.lines[k]; if (l && l.on) out.push({ key: k, l, text: vals[k], label: LINES[k] }); }
+    for (const f of cfg.fields) if (f.on) out.push({ key: 'f:' + f.name, l: f, text: f.type === 'vast' ? f.text : ((m.extra || {})[f.name]), label: f.type === 'vast' ? '' : f.name });
+    return out;
+  }
+  const lineObj = (cfg, key) => key.startsWith('f:') ? cfg.fields.find(f => f.name === key.slice(2)) : cfg.lines[key];
+
+  function drawDeco(c, s, d, img, edit) {
+    const x = d.x * s, y = d.y * s, w = d.w * s, h = d.h * s;
+    c.save(); c.globalAlpha = Math.max(0, Math.min(1, num(d.opacity, 100) / 100));
+    c.translate(x + w / 2, y + h / 2); c.rotate(num(d.rot, 0) * Math.PI / 180);
+    if (img) c.drawImage(img, -w / 2, -h / 2, w, h);
+    else if (edit) { c.fillStyle = 'rgba(59,130,246,.15)'; c.fillRect(-w / 2, -h / 2, w, h); }
+    c.restore();
+    return { x, y, w, h };
   }
 
   /* Tekent één paspoort. s = pixels per mm. mode: 'screen' | 'print' | 'edit'. Geeft de kaders terug (in px). */
   function draw(c, s, cfg, o) {
-    const { bg = null, img = null, m = {}, nr = 1, mode = 'screen' } = o;
+    const { img = null, m = {}, nr = 1, mode = 'screen', decos = new Map() } = o;
+    const bg = o.bgs ? bgFor(o.bgs, m) : (o.bg || null);
+    const dBoxes = {}, edit = mode === 'edit';
+    const layer = L => { for (const d of cfg.decos) if (d.on !== false && (d.layer || 'boven') === L) dBoxes[d.name] = drawDeco(c, s, d, decos.get(d.name), edit); };
     const crop = o.crop || m;
     const W = cfg.w * s, H = cfg.h * s;
     c.clearRect(0, 0, W, H);
     if (bg) c.drawImage(bg, 0, 0, W, H); else defaultBg(c, s, cfg);
+    layer('onder');
     const box = { x: cfg.photo.x * s, y: cfg.photo.y * s, w: cfg.photo.w * s, h: cfg.photo.h * s };
     c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
     if (img) { const p = placeImage(img, box, crop); c.drawImage(img, p.dx, p.dy, p.dw, p.dh); }
@@ -211,12 +281,12 @@ const PP = (() => {
     c.restore();
     if (!img && mode === 'print') { c.strokeStyle = '#999'; c.lineWidth = 0.2 * s; c.strokeRect(box.x, box.y, box.w, box.h); }
 
-    const vals = { achternaam: m.achternaam, voornaam: m.voornaam, groep: m.groep, nummer: cfg.nrPrefix + String(nr).padStart(3, '0') };
-    const boxes = { photo: box, lines: {} };
+    const boxes = { photo: box, lines: {}, decos: dBoxes };
     c.fillStyle = cfg.color; c.textBaseline = 'alphabetic';
-    for (const k of Object.keys(LINES)) {
-      const l = cfg.lines[k]; if (!l || !l.on) continue;
-      let t = String(vals[k] || (mode === 'edit' ? LINES[k] : ''));
+    for (const it of textItems(cfg, m, nr)) {
+      const l = it.l, k = it.key;
+      let t = String(it.text || (edit ? (it.label || it.key.replace(/^f:/, '')) : ''));
+      if (!t) continue;
       if (cfg.upper) t = t.toLocaleUpperCase('nl');
       const fam = `"${cfg.font}",monospace`, wt = l.bold ? 700 : 400, max = W - l.x * s - 2 * s;
       let fs = l.size * PT * s;
@@ -225,7 +295,11 @@ const PP = (() => {
       c.fillText(t, l.x * s, l.y * s);
       boxes.lines[k] = { x: l.x * s, y: l.y * s - fs * 0.85, w: Math.max(c.measureText(t).width, 4 * s), h: fs * 1.1 };
     }
-    if (mode === 'edit') {
+    layer('boven');
+    if (edit) {
+      c.save(); c.setLineDash([5, 4]); c.lineWidth = Math.max(1.5, 0.25 * s); c.strokeStyle = '#3b82f6'; c.fillStyle = '#3b82f6';
+      for (const n in dBoxes) { const b = dBoxes[n], hs = 3 * s; c.strokeRect(b.x, b.y, b.w, b.h); c.setLineDash([]); c.fillRect(b.x + b.w - hs / 2, b.y + b.h - hs / 2, hs, hs); c.setLineDash([5, 4]); }
+      c.restore();
       c.save(); c.setLineDash([5, 4]); c.lineWidth = Math.max(1.5, 0.25 * s); c.strokeStyle = '#d6a943';
       c.strokeRect(box.x, box.y, box.w, box.h);
       for (const k in boxes.lines) { const b = boxes.lines[k]; c.strokeRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4); }
@@ -240,5 +314,5 @@ const PP = (() => {
     try { await Promise.all([document.fonts.load(`700 20px "${cfg.font}"`), document.fonts.load(`400 20px "${cfg.font}"`), document.fonts.load('700 20px Oswald')]); } catch { }
   }
 
-  return { isDemo: !API_URL, PT, DPI, LINES, FONTS, DEF, esc, slug, makeKey, fullName, num, mergeCfg, sortMembers, numberMap, api, boot, loadImg, prepareFile, placeImage, clampCrop, draw, fontsReady };
+  return { GROUPS, normGroup, WIND, BG_SLOTS, bgVersions, loadBgs, normWind, bgFor, textItems, lineObj, loadDecos, isDemo: !API_URL, PT, DPI, LINES, FONTS, DEF, esc, slug, makeKey, fullName, num, mergeCfg, sortMembers, numberMap, api, boot, loadImg, prepareFile, placeImage, clampCrop, draw, fontsReady };
 })();
