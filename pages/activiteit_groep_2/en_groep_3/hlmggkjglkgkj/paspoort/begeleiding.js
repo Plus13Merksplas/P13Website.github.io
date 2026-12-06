@@ -3,7 +3,7 @@
 (() => {
   const $ = s => document.querySelector(s);
   const cv = $('#pcv');
-  let cfg = PP.mergeCfg(null), members = [], bg = null, bgVersion = null;
+  let cfg = PP.mergeCfg(null), members = [], bgs = {}, decos = new Map();
   let selKey = null, work = null, photoBox = null, drag = null;
   const full = new Map(); // key+bijgewerkt → volledige foto (data-URL)
 
@@ -11,17 +11,12 @@
   const sel = () => members.find(m => m.key === selKey);
 
   /* ---------- gegevens ---------- */
-  async function loadBg(v) {
-    if (v === bgVersion) return;
-    bgVersion = v;
-    if (!v) { bg = null; return; }
-    try { bg = await PP.loadImg((await PP.api('bg')).data); } catch { bg = null; }
-  }
   async function apply(r) {
     cfg = PP.mergeCfg(r.config);
     members = r.members || [];
     await PP.fontsReady(cfg);
-    await loadBg(r.bgVersion || '');
+    bgs = await PP.loadBgs(PP.bgVersions(r));
+    decos = await PP.loadDecos(cfg);
     $('#status').textContent = members.length ? '' : 'De ledenlijst is nog leeg.';
     renderList();
     if (selKey) {
@@ -56,7 +51,7 @@
     const st = m.klaar ? '' : m.heeftFoto ? ' · foto staat erin' : ' · nog geen foto';
     return `<li><button type="button" class="mi${m.klaar ? ' done' : ''}${m.key === selKey ? ' on' : ''}" data-key="${PP.esc(m.key)}">` +
       `<canvas class="th" width="88" height="${Math.round(88 * cfg.photo.h / cfg.photo.w)}"></canvas>` +
-      `<span class="nm">${PP.esc(PP.fullName(m))}</span><span class="gr">${PP.esc(m.groep || 'Zonder groep')}${st}</span>` +
+      `<span class="nm">${PP.esc(PP.fullName(m))}</span><span class="gr">${PP.esc([m.groep || 'Zonder groep', m.windrichting].filter(Boolean).join(' · '))}${st}</span>` +
       (m.klaar ? '<span class="ok" title="Klaar">✓</span>' : '') + '</button></li>';
   }
   async function drawThumb(c, m) {
@@ -77,9 +72,11 @@
     if (!m) return false;
     const keep = force && key === selKey ? $('#msg').textContent : '';
     selKey = key;
-    work = { cx: PP.num(m.cx, 0.5), cy: PP.num(m.cy, 0.4), zoom: PP.num(m.zoom, 1), klaar: !!m.klaar, img: null, photo: null, thumb: null, dirty: false };
+    work = { cx: PP.num(m.cx, 0.5), cy: PP.num(m.cy, 0.4), zoom: PP.num(m.zoom, 1), klaar: !!m.klaar, img: null, photo: null, thumb: null, dirty: false, extra: { ...(m.extra || {}) } };
+    const own = cfg.fields.filter(f => f.type !== 'vast');
+    $('#extraBox').innerHTML = own.map((f, i) => `<label>${PP.esc(f.name)}<input data-x="${i}" value="${PP.esc(work.extra[f.name] || '')}"></label>`).join('');
     $('#eName').textContent = PP.fullName(m);
-    $('#eGroup').textContent = m.groep || 'Zonder groep';
+    $('#eGroup').textContent = [m.groep || 'Zonder groep', m.windrichting || 'nog geen windrichting'].join(' · ');
     $('#klaar').checked = work.klaar; $('#zoom').value = work.zoom; msg(keep);
     for (const b of document.querySelectorAll('.mi')) b.classList.toggle('on', b.dataset.key === key);
     showEditor();
@@ -101,7 +98,7 @@
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round((cv.clientWidth || 640) * dpr);
     cv.height = Math.round(cv.width * cfg.h / cfg.w);
-    const boxes = PP.draw(cv.getContext('2d'), cv.width / cfg.w, cfg, { bg, img: work.img, m, nr: PP.numberMap(members, cfg).get(m.key), crop: work });
+    const boxes = PP.draw(cv.getContext('2d'), cv.width / cfg.w, cfg, { bgs, decos, img: work.img, m: { ...m, extra: work.extra }, nr: PP.numberMap(members, cfg).get(m.key), crop: work });
     photoBox = boxes.photo;
     $('#dropHint').hidden = !!work.img;
   }
@@ -168,6 +165,11 @@
     ul.addEventListener('click', e => { const b = e.target.closest('.mi'); if (b) select(b.dataset.key); });
   }
 
+  $('#extraBox').addEventListener('input', e => {
+    const i = e.target.dataset.x; if (i == null || !work) return;
+    const f = cfg.fields.filter(x => x.type !== 'vast')[+i]; if (!f) return;
+    work.extra[f.name] = e.target.value; dirty(); drawEditor();
+  });
   $('#klaar').addEventListener('change', e => { if (work) { work.klaar = e.target.checked; dirty(); } });
 
   /* opslaan */
@@ -176,7 +178,7 @@
     if (work.klaar && !m.heeftFoto && !work.photo) { msg('Er staat nog geen foto in. Voeg eerst een foto toe.'); $('#klaar').checked = work.klaar = false; return; }
     const btn = $('#save'); btn.disabled = true; msg(work.photo ? 'Foto uploaden…' : 'Opslaan…');
     try {
-      const payload = { key: m.key, cx: work.cx, cy: work.cy, zoom: work.zoom, klaar: work.klaar };
+      const payload = { key: m.key, cx: work.cx, cy: work.cy, zoom: work.zoom, klaar: work.klaar, extra: work.extra };
       if (work.photo) { payload.photo = work.photo; payload.thumb = work.thumb; }
       const r = await PP.api('save', payload);
       Object.assign(m, r.member);
