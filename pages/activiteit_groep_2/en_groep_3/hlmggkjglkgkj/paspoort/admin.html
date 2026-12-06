@@ -19,21 +19,34 @@
     <div class="design">
       <div class="stage">
         <canvas id="lcv" aria-label="Ontwerp van het paspoort"></canvas>
-        <div class="row" style="margin-top:10px"><label class="msg" for="prevSel">Voorbeeld met</label><select id="prevSel"></select></div>
+        <div class="row" style="margin-top:10px"><label class="msg" for="prevSel">Voorbeeld met</label><select id="prevSel"></select><label class="msg" for="prevWind">als</label><select id="prevWind"><option value="">windrichting van het lid</option><option>ZOO</option><option>NWW</option></select></div>
         <p class="saved" id="saved" aria-live="polite"></p>
       </div>
       <div>
-        <fieldset><legend>Achtergrond uit Krita</legend>
-          <label class="file">Achtergrond uploaden (PNG/JPG)<input type="file" id="bgFile" accept="image/png,image/jpeg"></label>
+        <fieldset><legend>Achtergronden uit Krita</legend>
+          <div id="bgSlots"></div>
           <p class="hint" id="bgHint"></p>
-          <div class="row" style="margin-top:8px"><button class="btn alt sm" id="bgFit" type="button" hidden>Afmetingen overnemen van afbeelding</button><button class="btn alt sm" id="bgDel" type="button" hidden>Achtergrond verwijderen</button></div>
         </fieldset>
         <fieldset><legend>Formaat paspoort (mm)</legend><div class="f" id="fSize"></div></fieldset>
         <fieldset><legend>Fotokader (mm vanaf linksboven)</legend><div class="f" id="fPhoto"></div></fieldset>
         <fieldset><legend>Tekstvelden (mm, grootte in pt)</legend><div id="fLines"></div><p class="hint">De y-waarde is de basislijn van de tekst. Te lange namen worden automatisch iets kleiner gezet.</p></fieldset>
+        <fieldset><legend>Eigen velden</legend>
+          <div id="fCustom"></div>
+          <div class="f" style="margin-top:8px;grid-template-columns:minmax(0,1.4fr) minmax(0,1.4fr) auto">
+            <label>Naam van het veld<input id="nfName" placeholder="bv. Bijnaam"></label>
+            <label>Soort<select id="nfType"><option value="lid">Per lid invullen</option><option value="vast">Vaste tekst op elk paspoort</option></select></label>
+            <button class="btn sm" id="nfAdd" type="button" style="min-height:44px">Toevoegen</button>
+          </div>
+          <p class="hint" id="nfMsg">De naam is de sleutel van het veld: hij komt als label op het voorlopige ontwerp, als kolom in de ledenlijst en als invulvak bij de begeleiding.</p>
+        </fieldset>
+        <fieldset><legend>Afbeeldingen op elk paspoort</legend>
+          <div id="fDecos"></div>
+          <label class="file" style="margin-top:8px">Afbeelding toevoegen (PNG/JPG)<input type="file" id="decoFile" accept="image/png,image/jpeg,image/webp" multiple></label>
+          <p class="hint" id="decoMsg">Stempels, logo's, een handtekening… Een PNG met transparante achtergrond werkt het mooist. In het ontwerp sleep je het blauwe kader, het blauwe hoekje maakt groter of kleiner.</p>
+        </fieldset>
         <fieldset><legend>Letters en volgorde</legend><div class="f" id="fFont"></div>
           <label class="hint" for="gOrder" style="display:block;margin-top:10px">Volgorde van de groepen (komma's), voor de lijst, de nummers en de PDF</label>
-          <input id="gOrder" data-k="groepsvolgorde" placeholder="bv. Rakkers, Toppers, Kerels" style="width:100%">
+          <input id="gOrder" data-k="groepsvolgorde" placeholder="standaard: Groep 1, Groep 2, … Groep 6, BGL" style="width:100%">
         </fieldset>
       </div>
     </div>
@@ -41,10 +54,10 @@
 
   <section class="band panel">
     <h2>Ledenlijst</h2>
-    <p class="lead">Plak leden uit Excel of typ ze in: één per regel als <code>Groep;Voornaam;Achternaam</code> (of <code>Groep;Voornaam Achternaam</code>). De foto van elk lid heet in Drive <code>voornaam_achternaam.png</code>.</p>
-    <textarea id="mText" placeholder="Rakkers;Lotte;Peeters&#10;Rakkers;Wout;Janssens&#10;Toppers;Jules Wouters"></textarea>
+    <p class="lead">Plak leden uit Excel of typ ze in: één per regel als <code>Groep;Voornaam;Achternaam;Windrichting</code>, gescheiden door <code>;</code>, een komma of een tab. De groep is <b>Groep 1</b> t.e.m. <b>Groep 6</b> of <b>BGL</b>; de windrichting is <b>ZOO</b> of <b>NWW</b> en bepaalt de achtergrond. Heb je eigen velden per lid, dan mogen die als extra kolommen na de windrichting volgen, in dezelfde volgorde: <span id="xCols"></span>. De foto van elk lid heet in Drive <code>voornaam_achternaam.png</code>.</p>
+    <textarea id="mText" placeholder="Groep 1;Lotte;Peeters;ZOO&#10;Groep 1;Wout;Janssens;NWW&#10;BGL;Jules;Wouters;ZOO"></textarea>
     <div class="row" style="margin:8px 0 18px"><button class="btn" id="mAdd" type="button">Toevoegen</button><span class="msg" id="mMsg"></span></div>
-    <div class="scroll"><table class="mt"><thead><tr><th>Groep</th><th>Voornaam</th><th>Achternaam</th><th>Status</th><th></th></tr></thead><tbody id="mBody"></tbody></table></div>
+    <div class="scroll"><table class="mt"><thead id="mHead"></thead><tbody id="mBody"></tbody></table></div>
   </section>
 
   <section class="band panel">
@@ -70,6 +83,7 @@
   <button class="btn">Binnen</button><p class="msg" id="loginMsg"></p>
 </form></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="config.js"></script>
 <script src="common.js"></script>
 <script src="admin.js"></script>
 </body></html>
