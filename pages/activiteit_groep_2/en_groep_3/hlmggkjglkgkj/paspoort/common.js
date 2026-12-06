@@ -2,7 +2,7 @@
 'use strict';
 const PP = (() => {
   // De URL van de Apps Script web-app staat in config.js (leeg = demo-modus).
-  const API_URL = String(window.PASPOORT_API_URL || '').trim();
+  const API_URL = String(window.PASPOORT_API_URL || 'https://script.google.com/macros/s/AKfycbxCW8Op466dkEKlh6qR_qkH_niqqogphLMVFVYBRpetPp-f-eOK6oYBf79QY3RWeKAi/exec').trim();
 
   const PT = 0.3528;           // 1 punt in mm
   const DPI = 300;             // drukresolutie
