@@ -29,7 +29,7 @@
                 <h2 class="mb-3">Inschrijven Weekend</h2>
                 <h2 class="mb-3">Zorg dat je zeker bent <a class="text-danger fw-bold" style="text-decoration: underline;" href="/pages/inschrijven.html">ingeschreven als lid</a>!</h2>
                 
-                <form id="inschrijfForm" method="POST"
+                <form id="inschrijfForm" method="POST" 
                     action="https://script.google.com/macros/s/AKfycbyTcSx8j9oXmpXRO40pUXA1hQ2Cgoh20Qmd4R4S1DLfxv-jtLxC8HmK_x6gAZMsOA0K/exec" data-redirect="bedanktWknd.html">
                     
                     <div class="mb-3">
@@ -55,6 +55,22 @@
                     <div class="mb-3">
                         <label for="broersZussen" class="form-label">Broers of zussen die ook mee gaan:</label>
                         <input type="text" class="form-control" id="broersZussen" name="broersZussen">
+                    </div>
+
+                    <div class="mb-3">
+                        <p class="mb-2 d-flex align-items-center flex-wrap gap-2">
+                            <span>Vanaf nu ook ondersteund met de UiTPAS-werking, meer info in de brief.</span>
+                            <img src="/img/UiTPAS-Logo-Zwart.svg" alt="UiTPAS" style="height: 1.6em;">
+                        </p>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="heeftUitpas">
+                            <label class="form-check-label" for="heeftUitpas">Ik heb een UiTPAS</label>
+                        </div>
+                    </div>
+
+                    <div id="uitpasBlok" class="mb-3 d-none">
+                        <label for="uitpasNummer" class="form-label">UiTPAS-nummer (staat op je kaart):</label>
+                        <input type="text" class="form-control" id="uitpasNummer" name="uitpasNummer" inputmode="numeric" autocomplete="off">
                     </div>
 
                     <div id="fiscaleGegevensBlok" class="d-none">
