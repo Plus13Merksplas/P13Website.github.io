@@ -28,9 +28,9 @@ const PP = (() => {
     decos: [],    // eigen afbeeldingen: { name, label, v, x, y, w, h, rot, opacity, layer: 'onder' | 'boven', on }
     lines: {
       // label = titel die voor de waarde komt ("Naam: Lotte"); leeg = geen titel
-      achternaam: { on: true, x: 34, y: 22, size: 10, bold: true, label: 'Achternaam: ' },
-      voornaam: { on: true, x: 34, y: 31, size: 10, bold: true, label: 'Naam: ' },
-      groep: { on: true, x: 34, y: 40, size: 9, bold: false, label: 'Groep: ' },
+      achternaam: { on: true, x: 34, y: 22, size: 10, bold: true, label: '' },
+      voornaam: { on: true, x: 34, y: 31, size: 10, bold: true, label: '' },
+      groep: { on: true, x: 34, y: 40, size: 9, bold: false, label: '' },
       nummer: { on: true, x: 34, y: 49, size: 9, bold: false, label: '' },
       nationaliteit: { on: true, x: 34, y: 58, size: 9, bold: false, label: '' }
     }
