@@ -253,7 +253,7 @@
 
   /* ---------- ledenlijst ---------- */
   /* Massaal importeren: Voornaam;Achternaam;Groep;Nationaliteit[;eigen velden…]
-     Scheiden mag met ; , of een tab (plakken uit Excel). Groep moet Groep 1–6 of BGL zijn,
+     Scheiden mag met ; , of een tab (plakken uit Excel). Groep moet Groep 1, 3–7 of BGL zijn (geen 2),
      nationaliteit ZOO of NWW (of leeg, dan vul je ze later in de tabel in).
      De nationaliteit bepaalt de achtergrond; intern heet dat veld 'windrichting'. */
   function parseRows(text) {

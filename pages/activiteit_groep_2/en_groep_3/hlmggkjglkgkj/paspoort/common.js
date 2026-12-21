@@ -10,10 +10,10 @@ const PP = (() => {
   const THUMB_MAX = 240;       // langste zijde van het voorbeeldje (px)
   const LINES = { achternaam: 'Achternaam', voornaam: 'Voornaam', groep: 'Groep', nummer: 'Nummer', nationaliteit: 'Nationaliteit' };
   const WIND = ['ZOO', 'NWW'];                // geldige nationaliteiten (intern heet het veld 'windrichting')
-  const GROUPS = ['Groep 1', 'Groep 2', 'Groep 3', 'Groep 4', 'Groep 5', 'Groep 6', 'BGL'];  // geldige groepen, in deze volgorde
+  const GROUPS = ['Groep 1', 'Groep 3', 'Groep 4', 'Groep 5', 'Groep 6', 'Groep 7', 'BGL'];  // geldige groepen, in deze volgorde (thema: het nummer 2 bestaat niet)
   /* 'groep 3', 'Groep3', 'GROEP 3', '3' → 'Groep 3'; 'bgl' → 'BGL'; al de rest → '' */
   function normGroup(v) {
-    const s = String(v || '').trim(), m = /^(?:groep\s*)?([1-6])$/i.exec(s);
+    const s = String(v || '').trim(), m = /^(?:groep\s*)?([134567])$/i.exec(s);
     if (m) return 'Groep ' + m[1];
     return /^bgl$/i.test(s) ? 'BGL' : '';
   }
@@ -108,7 +108,7 @@ const PP = (() => {
   const DEMO = 'pp-demo-v1', demoPhotos = new Map();
   function demoState() {
     try { const s = JSON.parse(localStorage.getItem(DEMO)); if (s) return s; } catch { }
-    const names = [['Groep 1', 'Lotte', 'Peeters'], ['Groep 1', 'Wout', 'Janssens'], ['Groep 2', 'Fien', 'Maes'], ['Groep 2', 'Jules', 'Wouters'], ['Groep 3', 'Nora', 'Claes'], ['BGL', 'Mats', 'Goossens']];
+    const names = [['Groep 1', 'Lotte', 'Peeters'], ['Groep 1', 'Wout', 'Janssens'], ['Groep 3', 'Fien', 'Maes'], ['Groep 3', 'Jules', 'Wouters'], ['Groep 4', 'Nora', 'Claes'], ['BGL', 'Mats', 'Goossens']];
     return { config: null, bgs: {}, members: names.map(([g, v, a], i) => ({ ...blank(v, a, g), windrichting: WIND[i % 2] })) };
   }
   const blank = (voornaam, achternaam, groep, extra) => ({ key: makeKey(voornaam, achternaam), voornaam, achternaam, groep, cx: 0.5, cy: 0.4, zoom: 1, klaar: false, heeftFoto: false, thumb: '', bijgewerkt: '', extra: extra || {} });
