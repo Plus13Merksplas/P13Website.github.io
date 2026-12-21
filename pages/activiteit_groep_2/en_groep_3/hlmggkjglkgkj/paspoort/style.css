@@ -91,3 +91,4 @@ legend{font-weight:600;padding:0 6px}
 @media(max-width:860px){.work,.design{grid-template-columns:1fr}.editor,.stage{position:static}header.top{grid-template-columns:1fr}}
 @media(max-width:600px){.mt thead{display:none}.mt tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0;border-top:1px solid var(--line)}.mt td{border:0}.mt td:first-child{grid-column:1/3}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.extra:empty{display:none}.extra{display:grid;gap:8px;margin:12px 0 0}.extra label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
