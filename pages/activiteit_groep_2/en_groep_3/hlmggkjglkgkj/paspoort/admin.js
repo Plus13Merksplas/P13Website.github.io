@@ -101,7 +101,7 @@
   $('#fSize').innerHTML = numIn('w', 'Breedte') + numIn('h', 'Hoogte');
   $('#fPhoto').innerHTML = numIn('photo.x', 'Links') + numIn('photo.y', 'Boven') + numIn('photo.w', 'Breedte') + numIn('photo.h', 'Hoogte') + chk('lockRatio', 'Pasfoto 35:45');
   $('#fLines').innerHTML = Object.keys(PP.LINES).map(k => `<div class="f lnrow">${chk(`lines.${k}.on`, PP.LINES[k])}${numIn(`lines.${k}.x`, 'Links')}${numIn(`lines.${k}.y`, 'Basislijn')}${numIn(`lines.${k}.size`, 'Grootte')}${chk(`lines.${k}.bold`, 'Vet')}</div>`).join('');
-  $('#fFont').innerHTML = `<label>Lettertype<select data-k="font">${PP.FONTS.map(f => `<option>${f}</option>`).join('')}</select></label><label>Kleur<input type="color" data-k="color"></label><label>Nummer-prefix<input data-k="nrPrefix"></label>${chk('upper', 'HOOFDLETTERS')}`;
+  $('#fFont').innerHTML = `<label>Lettertype<select data-k="font">${PP.FONTS.map(f => `<option>${f}</option>`).join('')}</select></label><label>Kleur<input type="color" data-k="color"></label><label>Nummer-prefix<input data-k="nrPrefix"></label><label>Tekst voor nationaliteit<input data-k="natLabel"></label>${chk('upper', 'HOOFDLETTERS')}`;
 
   function fillInputs() {
     for (const i of $$('[data-k]')) {
@@ -110,7 +110,7 @@
       if (i.type === 'checkbox') i.checked = !!v; else i.value = v ?? '';
     }
     const px = [Math.round(cfg.w / 25.4 * PP.DPI), Math.round(cfg.h / 25.4 * PP.DPI)];
-    $('#bgHint').textContent = `Exporteer elke achtergrond in Krita op ${cfg.w} × ${cfg.h} mm aan 300 dpi = ${px[0]} × ${px[1]} pixels. Elk lid krijgt automatisch de achtergrond van zijn windrichting; wie (nog) geen windrichting heeft, krijgt de reserve.`;
+    $('#bgHint').textContent = `Exporteer elke achtergrond in Krita op ${cfg.w} × ${cfg.h} mm aan 300 dpi = ${px[0]} × ${px[1]} pixels. Elk lid krijgt automatisch de achtergrond van zijn nationaliteit (ZOO of NWW); wie (nog) geen nationaliteit heeft, krijgt de reserve.`;
     updateBgSlots();
   }
   document.addEventListener('input', e => {
@@ -214,7 +214,7 @@
     PP.api('setAsset', { name: d.name, data: null }).catch(() => { });
   });
 
-  /* ---------- achtergronden per windrichting ---------- */
+  /* ---------- achtergronden per nationaliteit ---------- */
   $('#bgSlots').innerHTML = PP.BG_SLOTS.map(([k, label]) => `<div class="bgslot" data-slot="${k}"><b>${label.split(' ')[0] === 'Zonder' ? 'Reserve' : label}</b><span class="st"></span>` +
     `<label class="file sm">Uploaden<input type="file" accept="image/png,image/jpeg" data-bgup="${k}"></label>` +
     `<button class="btn alt sm" type="button" data-bgfit="${k}" hidden>Afmetingen overnemen</button><button class="btn sm danger" type="button" data-bgdel="${k}" hidden>Verwijderen</button></div>`).join('');
@@ -224,7 +224,7 @@
       const off = img && Math.abs(img.naturalWidth / img.naturalHeight - cfg.w / cfg.h) > 0.01;
       const n = k ? members.filter(m => (m.windrichting || '').toLowerCase() === k).length : members.filter(m => !m.windrichting).length;
       st.textContent = img ? `${img.naturalWidth} × ${img.naturalHeight} px · ${n} leden` + (off ? ' · andere verhouding dan het paspoort, wordt uitgerekt' : '')
-        : k ? `nog niet geüpload · ${n} leden krijgen nu de reserve` : `voor leden zonder windrichting (${n}) · nu het voorlopige ontwerp`;
+        : k ? `nog niet geüpload · ${n} leden krijgen nu de reserve` : `voor leden zonder nationaliteit (${n}) · nu het voorlopige ontwerp`;
       st.classList.toggle('warn', !!off || (!img && n > 0));
       el.querySelector('[data-bgfit]').hidden = !off;
       el.querySelector('[data-bgdel]').hidden = !img;
@@ -252,9 +252,10 @@
   });
 
   /* ---------- ledenlijst ---------- */
-  /* Massaal importeren: Groep;Voornaam;Achternaam;Windrichting[;eigen velden…]
+  /* Massaal importeren: Voornaam;Achternaam;Groep;Nationaliteit[;eigen velden…]
      Scheiden mag met ; , of een tab (plakken uit Excel). Groep moet Groep 1–6 of BGL zijn,
-     windrichting ZOO of NWW (of leeg, dan vul je ze later in de tabel in). */
+     nationaliteit ZOO of NWW (of leeg, dan vul je ze later in de tabel in).
+     De nationaliteit bepaalt de achtergrond; intern heet dat veld 'windrichting'. */
   function parseRows(text) {
     const out = [], bad = [];
     for (const line of text.split(/\r?\n/)) {
@@ -262,12 +263,12 @@
       if (!parts.some(Boolean)) continue;
       let groep = '', voornaam = '', achternaam = '';
       let rest = [], wind = '';
-      if (parts.length >= 3) [groep, voornaam, achternaam, wind = '', ...rest] = parts;
-      else { let name; if (parts.length === 2) [groep, name] = parts; else name = parts[0]; const sp = name.indexOf(' '); voornaam = sp < 0 ? name : name.slice(0, sp); achternaam = sp < 0 ? '' : name.slice(sp + 1); }
-      if (/^(voor)?naam$/i.test(voornaam) || /^groep$/i.test(voornaam)) continue; // kopregel
+      if (parts.length >= 2) [voornaam, achternaam, groep = '', wind = '', ...rest] = parts;
+      else { const name = parts[0], sp = name.indexOf(' '); voornaam = sp < 0 ? name : name.slice(0, sp); achternaam = sp < 0 ? '' : name.slice(sp + 1); }
+      if (/^(voor)?naam$/i.test(voornaam)) continue; // kopregel
       const windrichting = PP.normWind(wind), g = PP.normGroup(groep), who = `${voornaam} ${achternaam}`.trim();
       if (!g) { bad.push({ txt: `${who}: groep "${groep || '(leeg)'}" bestaat niet`, line }); continue; }
-      if (wind && !windrichting) { bad.push({ txt: `${who}: windrichting "${wind}" is geen ZOO of NWW`, line }); continue; }
+      if (wind && !windrichting) { bad.push({ txt: `${who}: nationaliteit "${wind}" is geen ZOO of NWW`, line }); continue; }
       groep = g;
       const extra = {}; own().forEach((f, i) => { if (rest[i]) extra[f.name] = rest[i]; });
       if (voornaam) out.push({ groep, voornaam, achternaam, windrichting, extra });
@@ -283,7 +284,7 @@
     try {
       const r = await PP.api('addMembers', { rows });
       $('#mMsg').textContent = `${r.added} toegevoegd` + (r.skipped ? `, ${r.skipped} overgeslagen (bestond al of geen voornaam).` : '.') +
-        (noWind ? ` ${noWind} zonder windrichting: vul die in de tabel in.` : '') + badTxt;
+        (noWind ? ` ${noWind} zonder nationaliteit: vul die in de tabel in, anders krijgen ze de reserve-achtergrond.` : '') + badTxt;
       if (r.added) $('#mText').value = bad.map(b => b.line).join('\n');
       await reload();
     } catch (e) { $('#mMsg').textContent = 'Mislukt: ' + e.message; }
@@ -293,14 +294,14 @@
   const tableDirty = () => $$('#mBody [data-act=save]').some(b => !b.hidden);
   function renderTable() {
     const list = PP.sortMembers(members, cfg), xf = own();
-    $('#mHead').innerHTML = '<tr><th>Groep</th><th>Voornaam</th><th>Achternaam</th><th>Windrichting</th>' + xf.map(f => `<th>${PP.esc(f.name)}</th>`).join('') + '<th>Status</th><th></th></tr>';
+    $('#mHead').innerHTML = '<tr><th>Groep</th><th>Voornaam</th><th>Achternaam</th><th>Nationaliteit</th>' + xf.map(f => `<th>${PP.esc(f.name)}</th>`).join('') + '<th>Status</th><th></th></tr>';
     $('#mBody').innerHTML = list.map(m => {
       const st = m.klaar ? '<span class="st ok">Klaar ✓</span>' : m.heeftFoto ? '<span class="st">Foto, niet klaar</span>' : '<span class="st todo">Geen foto</span>';
       const okG = PP.GROUPS.includes(m.groep);
       const gSel = `<select data-f="groep" aria-label="Groep">${okG ? '' : `<option value="${PP.esc(m.groep)}" selected>${PP.esc(m.groep || 'kies…')}</option>`}${PP.GROUPS.map(g => `<option${m.groep === g ? ' selected' : ''}>${g}</option>`).join('')}</select>${okG ? '' : ' <span class="st todo">!</span>'}`;
       return `<tr data-key="${PP.esc(m.key)}"><td>${gSel}</td><td><input data-f="voornaam" value="${PP.esc(m.voornaam)}" aria-label="Voornaam"></td>` +
         `<td><input data-f="achternaam" value="${PP.esc(m.achternaam)}" aria-label="Achternaam"></td>` +
-        `<td><select data-f="windrichting" aria-label="Windrichting"><option value="">kies…</option>${PP.WIND.map(w => `<option${m.windrichting === w ? ' selected' : ''}>${w}</option>`).join('')}</select>${m.windrichting ? '' : ' <span class="st todo">!</span>'}</td>` +
+        `<td><select data-f="windrichting" aria-label="Nationaliteit"><option value="">kies…</option>${PP.WIND.map(w => `<option${m.windrichting === w ? ' selected' : ''}>${w}</option>`).join('')}</select>${m.windrichting ? '' : ' <span class="st todo">!</span>'}</td>` +
         xf.map((f, i) => `<td><input data-x="${i}" value="${PP.esc((m.extra || {})[f.name] || '')}" aria-label="${PP.esc(f.name)}"></td>`).join('') + `<td>${st}</td>` +
         `<td><button class="btn sm" data-act="save" type="button" hidden>Opslaan</button> <button class="btn sm danger" data-act="del" type="button">Verwijder</button></td></tr>`;
     }).join('') || `<tr><td colspan="${6 + xf.length}" class="msg">Nog geen leden.</td></tr>`;
@@ -353,7 +354,7 @@
   function renderExportInfo() {
     const s = sheet(), n = members.length, noPhoto = members.filter(m => !m.heeftFoto).length, notDone = members.filter(m => !m.klaar).length, noWind = members.filter(m => !m.windrichting).length;
     $('#exInfo').textContent = (s ? `${s.n} paspoorten per A4-blad (${s.or === 'p' ? 'staand' : 'liggend'}), dus ${Math.ceil(n / s.n) || 0} bladen voor ${n} leden. ` : 'Dit formaat past niet op A4; kies één paspoort per pagina. ') +
-      'Drukresolutie 300 dpi, in de volgorde van de groepen en dan op naam.' + (noPhoto ? ` ${noPhoto} leden hebben nog geen foto en krijgen een leeg kader.` : '') + (notDone ? ` ${notDone} zijn nog niet aangevinkt als klaar.` : '') + (noWind ? ` ${noWind} hebben nog geen windrichting en krijgen de reserve-achtergrond.` : '');
+      'Drukresolutie 300 dpi, in de volgorde van de groepen en dan op naam.' + (noPhoto ? ` ${noPhoto} leden hebben nog geen foto en krijgen een leeg kader.` : '') + (notDone ? ` ${notDone} zijn nog niet aangevinkt als klaar.` : '') + (noWind ? ` ${noWind} hebben nog geen nationaliteit en krijgen de reserve-achtergrond.` : '');
   }
   function marks(d, x, y, w, h) {
     d.setLineWidth(0.15); d.setDrawColor(0);

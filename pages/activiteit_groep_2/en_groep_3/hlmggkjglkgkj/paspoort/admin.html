@@ -19,7 +19,7 @@
     <div class="design">
       <div class="stage">
         <canvas id="lcv" aria-label="Ontwerp van het paspoort"></canvas>
-        <div class="row" style="margin-top:10px"><label class="msg" for="prevSel">Voorbeeld met</label><select id="prevSel"></select><label class="msg" for="prevWind">als</label><select id="prevWind"><option value="">windrichting van het lid</option><option>ZOO</option><option>NWW</option></select></div>
+        <div class="row" style="margin-top:10px"><label class="msg" for="prevSel">Voorbeeld met</label><select id="prevSel"></select><label class="msg" for="prevWind">als</label><select id="prevWind"><option value="">nationaliteit van het lid</option><option>ZOO</option><option>NWW</option></select></div>
         <p class="saved" id="saved" aria-live="polite"></p>
       </div>
       <div>
@@ -54,8 +54,8 @@
 
   <section class="band panel">
     <h2>Ledenlijst</h2>
-    <p class="lead">Plak leden uit Excel of typ ze in: één per regel als <code>Groep;Voornaam;Achternaam;Windrichting</code>, gescheiden door <code>;</code>, een komma of een tab. De groep is <b>Groep 1</b> t.e.m. <b>Groep 6</b> of <b>BGL</b>; de windrichting is <b>ZOO</b> of <b>NWW</b> en bepaalt de achtergrond. Heb je eigen velden per lid, dan mogen die als extra kolommen na de windrichting volgen, in dezelfde volgorde: <span id="xCols"></span>. De foto van elk lid heet in Drive <code>voornaam_achternaam.png</code>.</p>
-    <textarea id="mText" placeholder="Groep 1;Lotte;Peeters;ZOO&#10;Groep 1;Wout;Janssens;NWW&#10;BGL;Jules;Wouters;ZOO"></textarea>
+    <p class="lead">Plak leden uit Excel of typ ze in: één per regel als <code>Voornaam;Achternaam;Groep;Nationaliteit</code>, gescheiden door <code>;</code>, een komma of een tab. De groep is <b>Groep 1</b> t.e.m. <b>Groep 6</b> of <b>BGL</b>; de nationaliteit is <b>ZOO</b> of <b>NWW</b>. Die bepaalt de achtergrond en komt als <i>Nationaliteit: …</i> op het paspoort. Heb je eigen velden per lid, dan mogen die als extra kolommen na de nationaliteit volgen, in dezelfde volgorde: <span id="xCols"></span>. De foto van elk lid heet in Drive <code>voornaam_achternaam.png</code>.</p>
+    <textarea id="mText" placeholder="Lotte;Peeters;Groep 1;ZOO&#10;Wout;Janssens;Groep 1;NWW&#10;Jules;Wouters;BGL;ZOO"></textarea>
     <div class="row" style="margin:8px 0 18px"><button class="btn" id="mAdd" type="button">Toevoegen</button><span class="msg" id="mMsg"></span></div>
     <div class="scroll"><table class="mt"><thead id="mHead"></thead><tbody id="mBody"></tbody></table></div>
   </section>

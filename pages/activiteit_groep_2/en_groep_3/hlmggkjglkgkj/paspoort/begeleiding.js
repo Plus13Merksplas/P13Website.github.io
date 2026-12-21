@@ -76,7 +76,7 @@
     const own = cfg.fields.filter(f => f.type !== 'vast');
     $('#extraBox').innerHTML = own.map((f, i) => `<label>${PP.esc(f.name)}<input data-x="${i}" value="${PP.esc(work.extra[f.name] || '')}"></label>`).join('');
     $('#eName').textContent = PP.fullName(m);
-    $('#eGroup').textContent = [m.groep || 'Zonder groep', m.windrichting || 'nog geen windrichting'].join(' · ');
+    $('#eGroup').textContent = [m.groep || 'Zonder groep', m.windrichting || 'nog geen nationaliteit'].join(' · ');
     $('#klaar').checked = work.klaar; $('#zoom').value = work.zoom; msg(keep);
     for (const b of document.querySelectorAll('.mi')) b.classList.toggle('on', b.dataset.key === key);
     showEditor();

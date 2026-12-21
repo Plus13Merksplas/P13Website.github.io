@@ -41,7 +41,7 @@ Pas je later `Code.gs` aan? Kies dan *Implementeren → Implementaties beheren �
 
 ## Werkwijze
 
-1. Admin: plak de ledenlijst (`Groep;Voornaam;Achternaam`, of rechtstreeks uit Excel) en upload de achtergrond. Exporteer die in Krita op het formaat dat de pagina toont, aan 300 dpi. Zet de vaste labels (Naam, Groep, …) al in de achtergrond. De tool vult alleen de waarden in.
+1. Admin: plak de ledenlijst (`Voornaam;Achternaam;Groep;Nationaliteit`, of rechtstreeks uit Excel). De nationaliteit is ZOO of NWW: die kiest de achtergrond en komt als *Nationaliteit: …* op elk paspoort en upload de achtergrond. Exporteer die in Krita op het formaat dat de pagina toont, aan 300 dpi. Zet de vaste labels (Naam, Groep, …) al in de achtergrond. De tool vult alleen de waarden in.
 2. Begeleiding: klik op een naam en plak de foto. Een foto op een naam in de lijst slepen kan ook. Schuif en zoom de foto, vink **Klaar?** aan en klik op **Opslaan**. Het lid zakt naar *Klaar* met een ✓ en het volgende lid opent vanzelf.
 3. Admin: kijk alles na bij *Alle paspoorten* en klik op **PDF maken**. Je krijgt A4-vellen met snijtekens of één paspoort per pagina, op 300 dpi.
 
