@@ -8,8 +8,8 @@ const PP = (() => {
   const DPI = 300;             // drukresolutie
   const PHOTO_MAX = 1200;      // langste zijde van de bewaarde foto (px)
   const THUMB_MAX = 240;       // langste zijde van het voorbeeldje (px)
-  const LINES = { achternaam: 'Achternaam', voornaam: 'Voornaam', groep: 'Groep', nummer: 'Nummer' };
-  const WIND = ['ZOO', 'NWW'];                // geldige windrichtingen
+  const LINES = { achternaam: 'Achternaam', voornaam: 'Voornaam', groep: 'Groep', nummer: 'Nummer', nationaliteit: 'Nationaliteit' };
+  const WIND = ['ZOO', 'NWW'];                // geldige nationaliteiten (intern heet het veld 'windrichting')
   const GROUPS = ['Groep 1', 'Groep 2', 'Groep 3', 'Groep 4', 'Groep 5', 'Groep 6', 'BGL'];  // geldige groepen, in deze volgorde
   /* 'groep 3', 'Groep3', 'GROEP 3', '3' → 'Groep 3'; 'bgl' → 'BGL'; al de rest → '' */
   function normGroup(v) {
@@ -17,20 +17,21 @@ const PP = (() => {
     if (m) return 'Groep ' + m[1];
     return /^bgl$/i.test(s) ? 'BGL' : '';
   }
-  const BG_SLOTS = [['zoo', 'ZOO'], ['nww', 'NWW'], ['', 'Zonder windrichting (reserve)']];
+  const BG_SLOTS = [['zoo', 'ZOO'], ['nww', 'NWW'], ['', 'Zonder nationaliteit (reserve)']];
   const FONTS = ['Courier Prime', 'Special Elite', 'Archivo Narrow', 'Oswald', 'Inter'];
   const DEF = {
     w: 95, h: 66,
     photo: { x: 5, y: 15, w: 24, h: 31 },
     lockRatio: true,
-    font: 'Courier Prime', color: '#1a1a1a', upper: true, nrPrefix: 'P13-', groepsvolgorde: '',
+    font: 'Courier Prime', color: '#1a1a1a', upper: true, nrPrefix: 'P13-', natLabel: 'Nationaliteit: ', groepsvolgorde: '',
     fields: [],   // eigen velden: { name, type: 'lid' | 'vast', text, on, x, y, size, bold }
     decos: [],    // eigen afbeeldingen: { name, label, v, x, y, w, h, rot, opacity, layer: 'onder' | 'boven', on }
     lines: {
       achternaam: { on: true, x: 34, y: 22, size: 10, bold: true },
       voornaam: { on: true, x: 34, y: 31, size: 10, bold: true },
       groep: { on: true, x: 34, y: 40, size: 9, bold: false },
-      nummer: { on: true, x: 34, y: 49, size: 9, bold: false }
+      nummer: { on: true, x: 34, y: 49, size: 9, bold: false },
+      nationaliteit: { on: true, x: 34, y: 58, size: 9, bold: false }
     }
   };
   const coll = new Intl.Collator('nl', { sensitivity: 'base', numeric: true });
@@ -158,7 +159,7 @@ const PP = (() => {
     if (!imgCache.has(src)) imgCache.set(src, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }));
     return imgCache.get(src);
   }
-  /* achtergronden per windrichting → { zoo, nww, '' } (Image of null) */
+  /* achtergronden per nationaliteit → { zoo, nww, '' } (Image of null) */
   const bgVersions = r => r.bgVersions || { '': r.bgVersion || '' };
   const bgCache = new Map();
   async function loadBgs(vers) {
@@ -172,7 +173,7 @@ const PP = (() => {
     return out;
   }
   const normWind = v => { const w = String(v || '').trim().toUpperCase(); return WIND.includes(w) ? w : ''; };
-  /* het lid zijn achtergrond: die van zijn windrichting, anders de reserve */
+  /* het lid zijn achtergrond: die van zijn nationaliteit, anders de reserve */
   const bgFor = (bgs, m) => (bgs && (bgs[String((m && m.windrichting) || '').toLowerCase()] || bgs[''])) || null;
 
   /* eigen afbeeldingen van het ontwerp → Map(naam → Image) */
@@ -240,12 +241,13 @@ const PP = (() => {
     c.fillStyle = '#d6a943'; c.font = `700 ${4.2 * s}px Oswald,sans-serif`; c.textBaseline = 'middle';
     c.fillText('PASPOORT · PASSPORT', 5 * s, 5.2 * s);
     c.fillStyle = 'rgba(0,0,0,.45)'; c.font = `400 ${2.2 * s}px Inter,sans-serif`; c.textBaseline = 'alphabetic';
-    for (const t of textItems(cfg, {}, 1)) if (t.label) c.fillText(t.label.toUpperCase(), t.l.x * s, (t.l.y - t.l.size * PT - 1.2) * s);
+    for (const t of textItems(cfg, {}, 1)) if (t.label && t.key !== 'nationaliteit') c.fillText(t.label.toUpperCase(), t.l.x * s, (t.l.y - t.l.size * PT - 1.2) * s);
   }
 
   /* alle tekstvelden: de vier vaste + eigen velden. key: 'achternaam' … of 'f:<naam>' */
   function textItems(cfg, m, nr) {
-    const vals = { achternaam: m.achternaam, voornaam: m.voornaam, groep: m.groep, nummer: cfg.nrPrefix + String(nr).padStart(3, '0') };
+    const nat = normWind(m.windrichting);
+    const vals = { achternaam: m.achternaam, voornaam: m.voornaam, groep: m.groep, nummer: cfg.nrPrefix + String(nr).padStart(3, '0'), nationaliteit: nat ? (cfg.natLabel || '') + nat : '' };
     const out = [];
     for (const k of Object.keys(LINES)) { const l = cfg.lines[k]; if (l && l.on) out.push({ key: k, l, text: vals[k], label: LINES[k] }); }
     for (const f of cfg.fields) if (f.on) out.push({ key: 'f:' + f.name, l: f, text: f.type === 'vast' ? f.text : ((m.extra || {})[f.name]), label: f.type === 'vast' ? '' : f.name });
