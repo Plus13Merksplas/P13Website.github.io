@@ -98,7 +98,7 @@
   function setP(o, p, v) { const ks = p.split('.'); let a = o; for (const k of ks.slice(0, -1)) a = a[k]; a[ks[ks.length - 1]] = v; }
   const numIn = (k, l, st = '0.5') => `<label>${l}<input type="number" step="${st}" data-k="${k}"></label>`;
   const chk = (k, l) => `<label class="ck"><input type="checkbox" data-k="${k}">${l}</label>`;
-  $('#fSize').innerHTML = numIn('w', 'Breedte') + numIn('h', 'Hoogte');
+  $('#fSize').innerHTML = numIn('w', 'Breedte') + numIn('h', 'Hoogte') + numIn('printW', 'Breedte bij afdrukken', '0.1');
   $('#fPhoto').innerHTML = numIn('photo.x', 'Links') + numIn('photo.y', 'Boven') + numIn('photo.w', 'Breedte') + numIn('photo.h', 'Hoogte') + chk('lockRatio', 'Pasfoto 35:45');
   $('#fLines').innerHTML = Object.keys(PP.LINES).map(k => `<div class="f lnrow">${chk(`lines.${k}.on`, PP.LINES[k])}<label>Titel<input data-k="lines.${k}.label" placeholder="geen titel"></label>${numIn(`lines.${k}.x`, 'Links')}${numIn(`lines.${k}.y`, 'Basislijn')}${numIn(`lines.${k}.size`, 'Grootte')}${chk(`lines.${k}.bold`, 'Vet')}</div>`).join('');
   $('#fFont').innerHTML = `<label>Lettertype<select data-k="font">${PP.FONTS.map(f => `<option>${f}</option>`).join('')}</select></label><label>Kleur<input type="color" data-k="color"></label><label>Nummer-prefix<input data-k="nrPrefix"></label>${chk('upper', 'HOOFDLETTERS')}`;
@@ -341,19 +341,26 @@
   }
 
   /* ---------- PDF ---------- */
+  /* afdrukmaat: het ontwerp wordt geschaald naar printW (standaard ID-kaart 85,6 mm breed) */
+  function printSize() {
+    const pw = cfg.printW > 0 ? Math.min(cfg.printW, cfg.w) : cfg.w;
+    return { pw, ph: Math.round(cfg.h * pw / cfg.w * 10) / 10 };
+  }
   function sheet() {
-    const M = 7, G = 6;
+    const M = 7, G = 6, { pw, ph } = printSize();
     const o = [['p', 210, 297], ['l', 297, 210]].map(([or, PW, PH]) => {
-      const c = Math.floor((PW - 2 * M + G) / (cfg.w + G)), r = Math.floor((PH - 2 * M + G) / (cfg.h + G));
+      const c = Math.floor((PW - 2 * M + G) / (pw + G)), r = Math.floor((PH - 2 * M + G) / (ph + G));
       return { or, PW, PH, c, r, n: c * r, G };
     }).sort((a, b) => b.n - a.n)[0];
     if (!o.n) return null;
-    o.x0 = (o.PW - (o.c * cfg.w + (o.c - 1) * G)) / 2; o.y0 = (o.PH - (o.r * cfg.h + (o.r - 1) * G)) / 2;
+    o.pw = pw; o.ph = ph;
+    o.x0 = (o.PW - (o.c * pw + (o.c - 1) * G)) / 2; o.y0 = (o.PH - (o.r * ph + (o.r - 1) * G)) / 2;
     return o;
   }
   function renderExportInfo() {
     const s = sheet(), n = members.length, noPhoto = members.filter(m => !m.heeftFoto).length, notDone = members.filter(m => !m.klaar).length, noWind = members.filter(m => !m.windrichting).length;
-    $('#exInfo').textContent = (s ? `${s.n} paspoorten per A4-blad (${s.or === 'p' ? 'staand' : 'liggend'}), dus ${Math.ceil(n / s.n) || 0} bladen voor ${n} leden. ` : 'Dit formaat past niet op A4; kies één paspoort per pagina. ') +
+    const { pw, ph } = printSize();
+    $('#exInfo').textContent = `Afgedrukt op ${String(pw).replace('.', ',')} × ${String(ph).replace('.', ',')} mm. ` + (s ? `${s.n} paspoorten per A4-blad (${s.or === 'p' ? 'staand' : 'liggend'}), dus ${Math.ceil(n / s.n) || 0} bladen voor ${n} leden. ` : 'Dit formaat past niet op A4; kies één paspoort per pagina. ') +
       'Drukresolutie 300 dpi, in de volgorde van de groepen en dan op naam.' + (noPhoto ? ` ${noPhoto} leden hebben nog geen foto en krijgen een leeg kader.` : '') + (notDone ? ` ${notDone} zijn nog niet aangevinkt als klaar.` : '') + (noWind ? ` ${noWind} hebben nog geen nationaliteit en krijgen de reserve-achtergrond.` : '');
   }
   function marks(d, x, y, w, h) {
@@ -383,20 +390,20 @@
       };
       await Promise.all([worker(), worker(), worker()]);
       await PP.fontsReady(cfg);
-      const { jsPDF } = window.jspdf, ori = cfg.w > cfg.h ? 'l' : 'p';
-      const d = mode === 'single' ? new jsPDF({ unit: 'mm', format: [cfg.w, cfg.h], orientation: ori }) : new jsPDF({ unit: 'mm', format: 'a4', orientation: s.or });
+      const { jsPDF } = window.jspdf, ori = cfg.w > cfg.h ? 'l' : 'p', { pw, ph } = printSize();
+      const d = mode === 'single' ? new jsPDF({ unit: 'mm', format: [pw, ph], orientation: ori }) : new jsPDF({ unit: 'mm', format: 'a4', orientation: s.or });
       const cv = document.createElement('canvas');
-      cv.width = Math.round(cfg.w / 25.4 * PP.DPI); cv.height = Math.round(cfg.h / 25.4 * PP.DPI);
+      cv.width = Math.round(pw / 25.4 * PP.DPI); cv.height = Math.round(ph / 25.4 * PP.DPI);
       const sc = cv.width / cfg.w, ctx = cv.getContext('2d');
       for (let k = 0; k < list.length; k++) {
         const m = list[k];
         PP.draw(ctx, sc, cfg, { bgs, decos, img: photos.get(m.key) || null, m, nr: nrs.get(m.key), mode: 'print' });
         const url = cv.toDataURL('image/jpeg', 0.92);
-        if (mode === 'single') { if (k) d.addPage([cfg.w, cfg.h], ori); d.addImage(url, 'JPEG', 0, 0, cfg.w, cfg.h); }
+        if (mode === 'single') { if (k) d.addPage([pw, ph], ori); d.addImage(url, 'JPEG', 0, 0, pw, ph); }
         else {
           const slot = k % s.n; if (k && !slot) d.addPage('a4', s.or);
-          const x = s.x0 + (slot % s.c) * (cfg.w + s.G), y = s.y0 + Math.floor(slot / s.c) * (cfg.h + s.G);
-          d.addImage(url, 'JPEG', x, y, cfg.w, cfg.h); marks(d, x, y, cfg.w, cfg.h);
+          const x = s.x0 + (slot % s.c) * (pw + s.G), y = s.y0 + Math.floor(slot / s.c) * (ph + s.G);
+          d.addImage(url, 'JPEG', x, y, pw, ph); marks(d, x, y, pw, ph);
         }
         $('#exMsg').textContent = `Paspoort ${k + 1} van ${list.length} tekenen…`;
         await new Promise(r => setTimeout(r));

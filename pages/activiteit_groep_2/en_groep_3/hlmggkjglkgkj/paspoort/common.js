@@ -21,6 +21,7 @@ const PP = (() => {
   const FONTS = ['Courier Prime', 'Special Elite', 'Archivo Narrow', 'Oswald', 'Inter'];
   const DEF = {
     w: 95, h: 66,
+    printW: 85.6, // breedte bij afdrukken in mm (85,6 = echte identiteitskaart); de hoogte volgt de verhouding van het ontwerp
     photo: { x: 5, y: 15, w: 24, h: 31 },
     lockRatio: true,
     font: 'Courier Prime', color: '#1a1a1a', upper: true, nrPrefix: 'P13-', groepsvolgorde: '',
