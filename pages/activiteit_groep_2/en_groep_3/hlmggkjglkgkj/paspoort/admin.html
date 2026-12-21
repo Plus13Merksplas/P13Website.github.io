@@ -46,7 +46,7 @@
         </fieldset>
         <fieldset><legend>Letters en volgorde</legend><div class="f" id="fFont"></div>
           <label class="hint" for="gOrder" style="display:block;margin-top:10px">Volgorde van de groepen (komma's), voor de lijst, de nummers en de PDF</label>
-          <input id="gOrder" data-k="groepsvolgorde" placeholder="standaard: Groep 1, Groep 2, … Groep 6, BGL" style="width:100%">
+          <input id="gOrder" data-k="groepsvolgorde" placeholder="standaard: Groep 1, Groep 3, … Groep 7, BGL" style="width:100%">
         </fieldset>
       </div>
     </div>
@@ -54,7 +54,7 @@
 
   <section class="band panel">
     <h2>Ledenlijst</h2>
-    <p class="lead">Plak leden uit Excel of typ ze in: één per regel als <code>Voornaam;Achternaam;Groep;Nationaliteit</code>, gescheiden door <code>;</code>, een komma of een tab. De groep is <b>Groep 1</b> t.e.m. <b>Groep 6</b> of <b>BGL</b>; de nationaliteit is <b>ZOO</b> of <b>NWW</b>. Die bepaalt de achtergrond en komt als <i>Nationaliteit: …</i> op het paspoort. Heb je eigen velden per lid, dan mogen die als extra kolommen na de nationaliteit volgen, in dezelfde volgorde: <span id="xCols"></span>. De foto van elk lid heet in Drive <code>voornaam_achternaam.png</code>.</p>
+    <p class="lead">Plak leden uit Excel of typ ze in: één per regel als <code>Voornaam;Achternaam;Groep;Nationaliteit</code>, gescheiden door <code>;</code>, een komma of een tab. De groep is <b>Groep 1</b>, <b>3</b>, <b>4</b>, <b>5</b>, <b>6</b>, <b>7</b> of <b>BGL</b> (er is geen Groep 2); de nationaliteit is <b>ZOO</b> of <b>NWW</b>. Die bepaalt de achtergrond en komt als <i>Nationaliteit: …</i> op het paspoort. Heb je eigen velden per lid, dan mogen die als extra kolommen na de nationaliteit volgen, in dezelfde volgorde: <span id="xCols"></span>. De foto van elk lid heet in Drive <code>voornaam_achternaam.png</code>.</p>
     <textarea id="mText" placeholder="Lotte;Peeters;Groep 1;ZOO&#10;Wout;Janssens;Groep 1;NWW&#10;Jules;Wouters;BGL;ZOO"></textarea>
     <div class="row" style="margin:8px 0 18px"><button class="btn" id="mAdd" type="button">Toevoegen</button><span class="msg" id="mMsg"></span></div>
     <div class="scroll"><table class="mt"><thead id="mHead"></thead><tbody id="mBody"></tbody></table></div>
