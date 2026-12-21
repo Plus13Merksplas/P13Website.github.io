@@ -32,7 +32,7 @@ const PP = (() => {
       voornaam: { on: true, x: 34, y: 31, size: 10, bold: true, label: 'Naam: ' },
       groep: { on: true, x: 34, y: 40, size: 9, bold: false, label: 'Groep: ' },
       nummer: { on: true, x: 34, y: 49, size: 9, bold: false, label: '' },
-      nationaliteit: { on: true, x: 34, y: 58, size: 9, bold: false, label: 'Nationaliteit: ' }
+      nationaliteit: { on: true, x: 34, y: 58, size: 9, bold: false, label: '' }
     }
   };
   const coll = new Intl.Collator('nl', { sensitivity: 'base', numeric: true });
@@ -55,9 +55,6 @@ const PP = (() => {
       else if (k === 'fields' || k === 'decos') c[k] = Array.isArray(d[k]) ? d[k].filter(x => x && x.name) : [];
       else c[k] = d[k];
     }
-    /* oudere ontwerpen: 'Tekst voor nationaliteit' (natLabel) wordt de titel van de regel nationaliteit */
-    const nl = (d.lines || {}).nationaliteit;
-    if (typeof d.natLabel === 'string' && !(nl && typeof nl.label === 'string')) c.lines.nationaliteit.label = d.natLabel;
     return c;
   }
 
