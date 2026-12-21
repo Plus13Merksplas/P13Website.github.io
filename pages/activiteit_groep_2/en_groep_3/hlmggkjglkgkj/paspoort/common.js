@@ -23,15 +23,16 @@ const PP = (() => {
     w: 95, h: 66,
     photo: { x: 5, y: 15, w: 24, h: 31 },
     lockRatio: true,
-    font: 'Courier Prime', color: '#1a1a1a', upper: true, nrPrefix: 'P13-', natLabel: 'Nationaliteit: ', groepsvolgorde: '',
+    font: 'Courier Prime', color: '#1a1a1a', upper: true, nrPrefix: 'P13-', groepsvolgorde: '',
     fields: [],   // eigen velden: { name, type: 'lid' | 'vast', text, on, x, y, size, bold }
     decos: [],    // eigen afbeeldingen: { name, label, v, x, y, w, h, rot, opacity, layer: 'onder' | 'boven', on }
     lines: {
-      achternaam: { on: true, x: 34, y: 22, size: 10, bold: true },
-      voornaam: { on: true, x: 34, y: 31, size: 10, bold: true },
-      groep: { on: true, x: 34, y: 40, size: 9, bold: false },
-      nummer: { on: true, x: 34, y: 49, size: 9, bold: false },
-      nationaliteit: { on: true, x: 34, y: 58, size: 9, bold: false }
+      // label = titel die voor de waarde komt ("Naam: Lotte"); leeg = geen titel
+      achternaam: { on: true, x: 34, y: 22, size: 10, bold: true, label: 'Achternaam: ' },
+      voornaam: { on: true, x: 34, y: 31, size: 10, bold: true, label: 'Naam: ' },
+      groep: { on: true, x: 34, y: 40, size: 9, bold: false, label: 'Groep: ' },
+      nummer: { on: true, x: 34, y: 49, size: 9, bold: false, label: '' },
+      nationaliteit: { on: true, x: 34, y: 58, size: 9, bold: false, label: 'Nationaliteit: ' }
     }
   };
   const coll = new Intl.Collator('nl', { sensitivity: 'base', numeric: true });
@@ -54,6 +55,9 @@ const PP = (() => {
       else if (k === 'fields' || k === 'decos') c[k] = Array.isArray(d[k]) ? d[k].filter(x => x && x.name) : [];
       else c[k] = d[k];
     }
+    /* oudere ontwerpen: 'Tekst voor nationaliteit' (natLabel) wordt de titel van de regel nationaliteit */
+    const nl = (d.lines || {}).nationaliteit;
+    if (typeof d.natLabel === 'string' && !(nl && typeof nl.label === 'string')) c.lines.nationaliteit.label = d.natLabel;
     return c;
   }
 
@@ -241,15 +245,18 @@ const PP = (() => {
     c.fillStyle = '#d6a943'; c.font = `700 ${4.2 * s}px Oswald,sans-serif`; c.textBaseline = 'middle';
     c.fillText('PASPOORT · PASSPORT', 5 * s, 5.2 * s);
     c.fillStyle = 'rgba(0,0,0,.45)'; c.font = `400 ${2.2 * s}px Inter,sans-serif`; c.textBaseline = 'alphabetic';
-    for (const t of textItems(cfg, {}, 1)) if (t.label && t.key !== 'nationaliteit') c.fillText(t.label.toUpperCase(), t.l.x * s, (t.l.y - t.l.size * PT - 1.2) * s);
+    for (const t of textItems(cfg, {}, 1)) if (t.label && !t.titled) c.fillText(t.label.toUpperCase(), t.l.x * s, (t.l.y - t.l.size * PT - 1.2) * s);
   }
 
   /* alle tekstvelden: de vier vaste + eigen velden. key: 'achternaam' … of 'f:<naam>' */
   function textItems(cfg, m, nr) {
     const nat = normWind(m.windrichting);
-    const vals = { achternaam: m.achternaam, voornaam: m.voornaam, groep: m.groep, nummer: cfg.nrPrefix + String(nr).padStart(3, '0'), nationaliteit: nat ? (cfg.natLabel || '') + nat : '' };
+    const pre = k => String((cfg.lines[k] || {}).label || '');
+    /* met een titel "Groep: " schrijven we "Groep: 3" in plaats van "Groep: Groep 3" */
+    const grp = pre('groep') ? String(m.groep || '').replace(/^groep\s*/i, '') : m.groep;
+    const vals = { achternaam: m.achternaam, voornaam: m.voornaam, groep: grp, nummer: cfg.nrPrefix + String(nr).padStart(3, '0'), nationaliteit: nat };
     const out = [];
-    for (const k of Object.keys(LINES)) { const l = cfg.lines[k]; if (l && l.on) out.push({ key: k, l, text: vals[k], label: LINES[k] }); }
+    for (const k of Object.keys(LINES)) { const l = cfg.lines[k]; if (l && l.on) out.push({ key: k, l, text: vals[k] ? pre(k) + vals[k] : '', label: pre(k) ? pre(k).trim() : LINES[k], titled: !!pre(k) }); }
     for (const f of cfg.fields) if (f.on) out.push({ key: 'f:' + f.name, l: f, text: f.type === 'vast' ? f.text : ((m.extra || {})[f.name]), label: f.type === 'vast' ? '' : f.name });
     return out;
   }
