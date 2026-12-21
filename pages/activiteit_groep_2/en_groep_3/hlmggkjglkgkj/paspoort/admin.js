@@ -100,8 +100,8 @@
   const chk = (k, l) => `<label class="ck"><input type="checkbox" data-k="${k}">${l}</label>`;
   $('#fSize').innerHTML = numIn('w', 'Breedte') + numIn('h', 'Hoogte');
   $('#fPhoto').innerHTML = numIn('photo.x', 'Links') + numIn('photo.y', 'Boven') + numIn('photo.w', 'Breedte') + numIn('photo.h', 'Hoogte') + chk('lockRatio', 'Pasfoto 35:45');
-  $('#fLines').innerHTML = Object.keys(PP.LINES).map(k => `<div class="f lnrow">${chk(`lines.${k}.on`, PP.LINES[k])}${numIn(`lines.${k}.x`, 'Links')}${numIn(`lines.${k}.y`, 'Basislijn')}${numIn(`lines.${k}.size`, 'Grootte')}${chk(`lines.${k}.bold`, 'Vet')}</div>`).join('');
-  $('#fFont').innerHTML = `<label>Lettertype<select data-k="font">${PP.FONTS.map(f => `<option>${f}</option>`).join('')}</select></label><label>Kleur<input type="color" data-k="color"></label><label>Nummer-prefix<input data-k="nrPrefix"></label><label>Tekst voor nationaliteit<input data-k="natLabel"></label>${chk('upper', 'HOOFDLETTERS')}`;
+  $('#fLines').innerHTML = Object.keys(PP.LINES).map(k => `<div class="f lnrow">${chk(`lines.${k}.on`, PP.LINES[k])}<label>Titel<input data-k="lines.${k}.label" placeholder="geen titel"></label>${numIn(`lines.${k}.x`, 'Links')}${numIn(`lines.${k}.y`, 'Basislijn')}${numIn(`lines.${k}.size`, 'Grootte')}${chk(`lines.${k}.bold`, 'Vet')}</div>`).join('');
+  $('#fFont').innerHTML = `<label>Lettertype<select data-k="font">${PP.FONTS.map(f => `<option>${f}</option>`).join('')}</select></label><label>Kleur<input type="color" data-k="color"></label><label>Nummer-prefix<input data-k="nrPrefix"></label>${chk('upper', 'HOOFDLETTERS')}`;
 
   function fillInputs() {
     for (const i of $$('[data-k]')) {
