@@ -9,7 +9,9 @@
  * Installatie: zie README.md. Voer na het plakken één keer de functie setup() uit.
  */
 
-const HEAD = ['key', 'voornaam', 'achternaam', 'groep', 'cx', 'cy', 'zoom', 'klaar', 'heeftFoto', 'thumb', 'bijgewerkt'];
+const HEAD = ['key', 'voornaam', 'achternaam', 'groep', 'cx', 'cy', 'zoom', 'klaar', 'heeftFoto', 'thumb', 'bijgewerkt', 'windrichting', 'extra'];
+const WIND = ['ZOO', 'NWW'];          // geldige nationaliteiten (kolom 'windrichting')
+const BG_VARIANTS = ['', 'zoo', 'nww']; // '' = reserve-achtergrond
 const PROPS = PropertiesService.getScriptProperties();
 
 /* ---------- eenmalige installatie ---------- */
@@ -65,11 +67,19 @@ function withLock(fn) {
 }
 
 const ACTIONS = {
-  list: { run: () => ({ config: getConfig(), bgVersion: PROPS.getProperty('BG_VERSION') || '', members: rows().map(pub) }) },
+  list: {
+    run: () => {
+      const bgVersions = {};
+      BG_VARIANTS.forEach(v => { bgVersions[v] = PROPS.getProperty(bgProp(v)) || ''; });
+      return { config: getConfig(), bgVersion: bgVersions[''], bgVersions, members: rows().map(pub) };
+    }
+  },
 
   photo: { run: r => ({ data: readFile(r.key + '.png') }) },
 
-  bg: { run: () => ({ data: readFile('achtergrond.png') }) },
+  bg: { run: r => ({ data: readFile(bgFile(r.variant)) }) },
+
+  asset: { run: r => ({ data: readFile(assetFile(r.name)) }) },
 
   /* begeleiding: foto, uitsnede en klaar-status van één lid */
   save: {
@@ -80,6 +90,7 @@ const ACTIONS = {
       if (r.photo) { putFile(m.key + '.png', r.photo); m.heeftFoto = true; m.thumb = r.thumb || ''; }
       ['cx', 'cy', 'zoom'].forEach(k => { if (typeof r[k] === 'number' && isFinite(r[k])) m[k] = r[k]; });
       if (typeof r.klaar === 'boolean') m.klaar = r.klaar;
+      if (r.extra && typeof r.extra === 'object') m.extra = JSON.stringify(Object.assign(parseExtra(m.extra), r.extra));
       m.bijgewerkt = new Date().toISOString();
       writeRow(m);
       return { member: pub(m) };
@@ -95,31 +106,54 @@ const ACTIONS = {
   setBg: {
     admin: true, write: true,
     run: r => {
-      if (r.data) putFile('achtergrond.png', r.data); else trashFiles('achtergrond.png');
+      const name = bgFile(r.variant);
+      if (r.data) putFile(name, r.data); else trashFiles(name);
       const v = r.data ? String(Date.now()) : '';
-      PROPS.setProperty('BG_VERSION', v);
+      PROPS.setProperty(bgProp(r.variant), v);
       return { bgVersion: v };
+    }
+  },
+
+  setAsset: {
+    admin: true, write: true,
+    run: r => {
+      const name = assetFile(r.name);
+      if (r.data) putFile(name, r.data); else trashFiles(name);
+      return {};
     }
   },
 
   addMembers: {
     admin: true, write: true,
     run: r => {
-      const have = new Set(rows().map(m => m.key));
+      const all = rows(), byKey = new Map(all.map(m => [m.key, m]));
+      const have = new Set(byKey.keys());
       const fresh = [];
-      let skipped = 0;
+      let skipped = 0, updated = 0;
       (r.rows || []).forEach(x => {
         const voornaam = clean(x.voornaam), achternaam = clean(x.achternaam), groep = clean(x.groep);
+        const windrichting = normWind(x.windrichting), extra = x.extra && typeof x.extra === 'object' ? x.extra : {};
         const key = makeKey(voornaam, achternaam);
-        if (!voornaam || have.has(key)) { skipped++; return; }
+        if (!voornaam) { skipped++; return; }
+        if (have.has(key)) {
+          /* bestaand lid: groep en nationaliteit uit de geplakte lijst overnemen (foto en uitsnede blijven) */
+          const m = byKey.get(key);
+          if (!m) { skipped++; return; }
+          const before = [m.groep, m.windrichting, m.extra].join('|');
+          if (groep) m.groep = groep;
+          if (windrichting) m.windrichting = windrichting;
+          if (Object.keys(extra).length) m.extra = JSON.stringify(Object.assign(parseExtra(m.extra), extra));
+          if ([m.groep, m.windrichting, m.extra].join('|') !== before) { writeRow(m); updated++; } else skipped++;
+          return;
+        }
         have.add(key);
-        fresh.push({ key, voornaam, achternaam, groep, cx: 0.5, cy: 0.4, zoom: 1, klaar: false, heeftFoto: false, thumb: '', bijgewerkt: '' });
+        fresh.push({ key, voornaam, achternaam, groep, cx: 0.5, cy: 0.4, zoom: 1, klaar: false, heeftFoto: false, thumb: '', bijgewerkt: '', windrichting, extra: Object.keys(extra).length ? JSON.stringify(extra) : '' });
       });
       if (fresh.length) {
         const sh = sheet(), head = header();
         sh.getRange(sh.getLastRow() + 1, 1, fresh.length, head.length).setValues(fresh.map(m => head.map(h => (m[h] === undefined ? '' : m[h]))));
       }
-      return { added: fresh.length, skipped };
+      return { added: fresh.length, updated, skipped };
     }
   },
 
@@ -138,6 +172,8 @@ const ACTIONS = {
         if (f) f.setName(newKey + '.png');
       }
       Object.assign(m, { key: newKey, voornaam, achternaam, groep: clean(r.groep) });
+      if (r.windrichting !== undefined) m.windrichting = normWind(r.windrichting);
+      if (r.extra && typeof r.extra === 'object') m.extra = JSON.stringify(Object.assign(parseExtra(m.extra), r.extra));
       writeRow(m);
       return { member: pub(m) };
     }
@@ -156,7 +192,17 @@ const ACTIONS = {
 };
 
 /* ---------- Sheet ---------- */
-function sheet() { return SpreadsheetApp.getActive().getSheetByName('Leden'); }
+function sheet() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('Leden');
+  /* oudere installaties missen nieuwe kolommen (windrichting, extra): die worden achteraan bijgezet */
+  if (!sheet._checked) {
+    sheet._checked = true;
+    const have = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String);
+    const missing = HEAD.filter(h => have.indexOf(h) < 0);
+    if (missing.length) sh.getRange(1, sh.getLastColumn() + 1, 1, missing.length).setValues([missing]);
+  }
+  return sh;
+}
 function cfgRange() { return SpreadsheetApp.getActive().getSheetByName('Instellingen').getRange('A1'); }
 function header() { return sheet().getRange(1, 1, 1, sheet().getLastColumn()).getValues()[0].map(String); }
 
@@ -178,7 +224,8 @@ function pub(m) {
     key: String(m.key), voornaam: String(m.voornaam || ''), achternaam: String(m.achternaam || ''), groep: String(m.groep || ''),
     cx: num(m.cx, 0.5), cy: num(m.cy, 0.4), zoom: num(m.zoom, 1),
     klaar: m.klaar === true || m.klaar === 'TRUE', heeftFoto: m.heeftFoto === true || m.heeftFoto === 'TRUE',
-    thumb: String(m.thumb || ''), bijgewerkt: m.bijgewerkt instanceof Date ? m.bijgewerkt.toISOString() : String(m.bijgewerkt || '')
+    thumb: String(m.thumb || ''), bijgewerkt: m.bijgewerkt instanceof Date ? m.bijgewerkt.toISOString() : String(m.bijgewerkt || ''),
+    windrichting: normWind(m.windrichting), extra: parseExtra(m.extra)
   };
 }
 
@@ -187,6 +234,14 @@ function getConfig() {
   try { return v ? JSON.parse(v) : null; } catch (e) { return null; }
 }
 
+function normWind(v) { const w = String(v || '').trim().toUpperCase(); return WIND.indexOf(w) >= 0 ? w : ''; }
+function parseExtra(v) {
+  if (v && typeof v === 'object') return v;
+  try { const o = v ? JSON.parse(v) : {}; return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
+}
+function bgFile(variant) { const v = BG_VARIANTS.indexOf(String(variant || '')) >= 0 ? String(variant || '') : ''; return v ? 'achtergrond_' + v + '.png' : 'achtergrond.png'; }
+function bgProp(variant) { const v = BG_VARIANTS.indexOf(String(variant || '')) >= 0 ? String(variant || '') : ''; return v ? 'BG_VERSION_' + v.toUpperCase() : 'BG_VERSION'; }
+function assetFile(name) { const s = slug(name); if (!s) throw new Error('Ongeldige naam.'); return 'asset_' + s + '.png'; }
 function num(v, d) { return v === '' || v === null || isNaN(Number(v)) ? d : Number(v); }
 function clean(s) { return String(s || '').trim().replace(/^[=+\-@]+/, ''); }
 function slug(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
