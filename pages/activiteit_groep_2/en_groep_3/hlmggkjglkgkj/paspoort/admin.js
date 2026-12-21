@@ -283,7 +283,7 @@
     const b = $('#mAdd'); b.disabled = true; $('#mMsg').textContent = 'Toevoegen…';
     try {
       const r = await PP.api('addMembers', { rows });
-      $('#mMsg').textContent = `${r.added} toegevoegd` + (r.skipped ? `, ${r.skipped} overgeslagen (bestond al of geen voornaam).` : '.') +
+      $('#mMsg').textContent = `${r.added} toegevoegd` + (r.updated ? `, ${r.updated} bestaande bijgewerkt (groep/nationaliteit)` : '') + (r.skipped ? `, ${r.skipped} overgeslagen (ongewijzigd of geen voornaam).` : '.') +
         (noWind ? ` ${noWind} zonder nationaliteit: vul die in de tabel in, anders krijgen ze de reserve-achtergrond.` : '') + badTxt;
       if (r.added) $('#mText').value = bad.map(b => b.line).join('\n');
       await reload();
